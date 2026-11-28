@@ -1,6 +1,7 @@
 com\edupulse\auth\AuthController$LoginRequest.class
 com\edupulse\auth\AuthServiceApplication.class
 com\edupulse\auth\JwtService.class
+com\edupulse\auth\User$Role.class
 com\edupulse\auth\UserRepository.class
 com\edupulse\auth\AuthController.class
 com\edupulse\auth\SecurityConfig.class

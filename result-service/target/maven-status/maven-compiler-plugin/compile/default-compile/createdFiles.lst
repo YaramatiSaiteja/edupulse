@@ -1,6 +1,10 @@
+com\edupulse\result\ResultRequest.class
 com\edupulse\result\Result.class
 com\edupulse\result\SecurityConfig.class
+com\edupulse\result\Result$ResultSummary.class
 com\edupulse\result\ResultServiceApplication.class
 com\edupulse\result\ResultRepository.class
+com\edupulse\result\ResultService.class
+com\edupulse\result\ResultServiceImpl.class
 com\edupulse\result\StudentClient.class
 com\edupulse\result\ResultController.class

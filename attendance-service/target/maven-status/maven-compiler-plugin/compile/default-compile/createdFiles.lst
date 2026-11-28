@@ -1,4 +1,7 @@
 com\edupulse\attendance\Attendance.class
+com\edupulse\attendance\AttendanceService.class
+com\edupulse\attendance\AttendanceServiceImpl.class
+com\edupulse\attendance\AttendanceRequest.class
 com\edupulse\attendance\StudentClient.class
 com\edupulse\attendance\Attendance$Status.class
 com\edupulse\attendance\SecurityConfig.class
