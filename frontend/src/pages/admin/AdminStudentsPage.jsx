@@ -10,17 +10,34 @@ import {
   Edit2,
   Trash2,
   Filter,
-  Mail,
   AlertTriangle,
   RotateCcw,
   Eye,
   CalendarCheck,
   Award,
+  CheckCircle2,
 } from "lucide-react";
+
+function accountActivationStatus(student) {
+  if (typeof student?.isActivated === "boolean") {
+    return student.isActivated ? "activated" : "pending";
+  }
+  return "unknown";
+}
+
+function suggestUsername(name) {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ".")
+    .replace(/^\.+|\.+$/g, "");
+}
 
 export default function AdminStudentsPage() {
   const { user, showToast } = useAuth();
-  const isAdmin = (user?.role || "").toUpperCase() === "ADMIN";
+  const canDeleteStudent = ["ADMIN", "FACULTY"].includes(
+    (user?.role || "").toUpperCase(),
+  );
 
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -41,10 +58,12 @@ export default function AdminStudentsPage() {
   // Form State
   const [formData, setFormData] = useState({
     name: "",
-    studentClass: "",
-    section: "",
-    email: "",
+    rollNumber: "",
+    department: "",
+    year: "",
+    username: "",
   });
+  const [usernameManuallyEdited, setUsernameManuallyEdited] = useState(false);
   const [formError, setFormError] = useState("");
 
   const loadStudents = async () => {
@@ -70,18 +89,27 @@ export default function AdminStudentsPage() {
 
   const openAddModal = () => {
     setEditingStudent(null);
-    setFormData({ name: "", studentClass: "CS-101", section: "A", email: "" });
+    setUsernameManuallyEdited(false);
+    setFormData({
+      name: "",
+      rollNumber: "",
+      department: "",
+      year: "",
+      username: "",
+    });
     setFormError("");
     setIsFormModalOpen(true);
   };
 
   const openEditModal = (student) => {
     setEditingStudent(student);
+    setUsernameManuallyEdited(false);
     setFormData({
       name: student.name,
-      studentClass: student.studentClass,
-      section: student.section,
-      email: student.email,
+      rollNumber: student.rollNumber || "",
+      department: student.department || "",
+      year: student.year || "",
+      username: student.username || "",
     });
     setFormError("");
     setIsFormModalOpen(true);
@@ -114,36 +142,44 @@ export default function AdminStudentsPage() {
       setFormError("Student full name is required.");
       return;
     }
-    if (!formData.studentClass.trim()) {
-      setFormError("Class / Batch is required.");
+    if (!formData.rollNumber.trim()) {
+      setFormError("Roll number is required.");
       return;
     }
-    if (!formData.section.trim()) {
-      setFormError("Section is required.");
+    if (!formData.department.trim()) {
+      setFormError("Department is required.");
       return;
     }
-    if (!formData.email.trim() || !formData.email.includes("@")) {
-      setFormError("A valid email address is required.");
+    if (
+      !formData.year ||
+      !Number.isInteger(Number(formData.year)) ||
+      Number(formData.year) < 1
+    ) {
+      setFormError("A valid year is required.");
+      return;
+    }
+    if (!formData.username.trim()) {
+      setFormError("Username is required.");
       return;
     }
 
     try {
+      const studentData = {
+        name: formData.name.trim(),
+        rollNumber: formData.rollNumber.trim(),
+        department: formData.department.trim(),
+        year: Number(formData.year),
+        username: formData.username.trim(),
+      };
       if (editingStudent) {
-        await studentApi.update(editingStudent.id, {
-          name: formData.name.trim(),
-          studentClass: formData.studentClass.trim(),
-          section: formData.section.trim(),
-          email: formData.email.trim(),
-        });
+        await studentApi.update(editingStudent.id, studentData);
         showToast("Student profile updated successfully", "success");
       } else {
-        await studentApi.create({
-          name: formData.name.trim(),
-          studentClass: formData.studentClass.trim(),
-          section: formData.section.trim(),
-          email: formData.email.trim(),
-        });
-        showToast("New student enrolled successfully", "success");
+        await studentApi.create(studentData);
+        showToast(
+          "Student added. Share the username to activate the account.",
+          "success",
+        );
       }
       setIsFormModalOpen(false);
       loadStudents();
@@ -166,17 +202,18 @@ export default function AdminStudentsPage() {
   // Filter logic
   const classes = [
     "ALL",
-    ...new Set(students.map((s) => s.studentClass).filter(Boolean)),
+    ...new Set(students.map((s) => s.department).filter(Boolean)),
   ];
 
   const filtered = students.filter((s) => {
     const matchesSearch =
       s.name.toLowerCase().includes(search.toLowerCase()) ||
-      s.email?.toLowerCase().includes(search.toLowerCase()) ||
-      s.studentClass?.toLowerCase().includes(search.toLowerCase()) ||
+      s.username?.toLowerCase().includes(search.toLowerCase()) ||
+      s.rollNumber?.toLowerCase().includes(search.toLowerCase()) ||
+      s.department?.toLowerCase().includes(search.toLowerCase()) ||
       String(s.id) === search.trim();
     const matchesClass =
-      selectedClass === "ALL" || s.studentClass === selectedClass;
+      selectedClass === "ALL" || s.department === selectedClass;
     return matchesSearch && matchesClass;
   });
 
@@ -197,7 +234,7 @@ export default function AdminStudentsPage() {
             style={{
               fontSize: "1.5rem",
               fontWeight: 800,
-              color: "#f8fafc",
+              color: "var(--text-primary)",
               margin: 0,
               display: "flex",
               alignItems: "center",
@@ -289,7 +326,7 @@ export default function AdminStudentsPage() {
           <input
             type="text"
             className="form-control-pulse"
-            placeholder="Search by student name, ID, class, or email..."
+            placeholder="Search by name, username, roll number, or department..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ paddingLeft: "38px" }}
@@ -306,7 +343,7 @@ export default function AdminStudentsPage() {
                 fontWeight: 600,
               }}
             >
-              Class:
+              Department:
             </span>
           </div>
           <select
@@ -332,9 +369,11 @@ export default function AdminStudentsPage() {
               <tr>
                 <th>ID</th>
                 <th>Student Name</th>
-                <th>Class</th>
-                <th>Section</th>
-                <th>Email Contact</th>
+                <th>Username</th>
+                <th>Roll Number</th>
+                <th>Department</th>
+                <th>Year</th>
+                <th>Account</th>
                 <th style={{ textAlign: "right" }}>Actions</th>
               </tr>
             </thead>
@@ -342,7 +381,7 @@ export default function AdminStudentsPage() {
               {loading ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={8}
                     style={{ textAlign: "center", padding: "40px" }}
                   >
                     <div className="pulse-spinner" />
@@ -359,7 +398,7 @@ export default function AdminStudentsPage() {
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6}>
+                  <td colSpan={8}>
                     <div className="pulse-empty-state">
                       <div className="pulse-empty-icon">
                         <Users size={28} />
@@ -368,7 +407,7 @@ export default function AdminStudentsPage() {
                         style={{
                           fontSize: "1.1rem",
                           fontWeight: 700,
-                          color: "#f8fafc",
+                          color: "var(--text-primary)",
                           marginBottom: "6px",
                         }}
                       >
@@ -432,48 +471,43 @@ export default function AdminStudentsPage() {
                           {s.name.charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <div style={{ fontWeight: 600, color: "#f8fafc" }}>
-                            {s.name}
-                          </div>
                           <div
                             style={{
-                              fontSize: "0.75rem",
-                              color: "var(--text-muted)",
+                              fontWeight: 600,
+                              color: "var(--text-primary)",
                             }}
                           >
-                            Roll: EP-{s.id}
+                            {s.name}
                           </div>
                         </div>
                       </div>
                     </td>
                     <td>
+                      <strong>{s.username}</strong>
+                    </td>
+                    <td>
+                      {s.rollNumber}
+                    </td>
+                    <td>
                       <span className="pulse-badge pulse-badge-faculty">
-                        {s.studentClass}
+                        {s.department}
                       </span>
                     </td>
                     <td>
-                      <span
-                        style={{
-                          fontWeight: 600,
-                          color: "var(--text-secondary)",
-                        }}
-                      >
-                        Sec {s.section}
-                      </span>
+                      {s.year}
                     </td>
                     <td>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "6px",
-                          color: "var(--text-secondary)",
-                          fontSize: "0.8125rem",
-                        }}
-                      >
-                        <Mail size={14} color="var(--text-muted)" />
-                        {s.email}
-                      </div>
+                      {accountActivationStatus(s) === "activated" ? (
+                        <span className="pulse-badge pulse-badge-present">
+                          <CheckCircle2 size={12} /> Activated
+                        </span>
+                      ) : accountActivationStatus(s) === "pending" ? (
+                        <span className="pulse-badge pulse-badge-late">
+                          Awaiting registration
+                        </span>
+                      ) : (
+                        <span className="pulse-badge">Status unavailable</span>
+                      )}
                     </td>
                     <td style={{ textAlign: "right" }}>
                       <div
@@ -497,11 +531,11 @@ export default function AdminStudentsPage() {
                         >
                           <Edit2 size={15} />
                         </button>
-                        {isAdmin ? (
+                        {canDeleteStudent ? (
                           <button
                             onClick={() => setDeleteConfirmId(s.id)}
                             className="btn-pulse-danger btn-pulse-icon"
-                            title="Delete Student Record (Admin only)"
+                            title="Delete Student Record"
                           >
                             <Trash2 size={15} />
                           </button>
@@ -544,9 +578,17 @@ export default function AdminStudentsPage() {
               className="form-control-pulse"
               placeholder="e.g. Aarav Sharma"
               value={formData.name}
-              onChange={(e) =>
-                setFormData({ ...formData, name: e.target.value })
-              }
+              onChange={(e) => {
+                const name = e.target.value;
+                setFormData((current) => ({
+                  ...current,
+                  name,
+                  username:
+                    editingStudent || usernameManuallyEdited
+                      ? current.username
+                      : suggestUsername(name),
+                }));
+              }}
               required
             />
           </div>
@@ -560,55 +602,98 @@ export default function AdminStudentsPage() {
             }}
           >
             <div>
-              <label className="form-label-pulse" htmlFor="studentClass">
-                Class / Batch
+              <label className="form-label-pulse" htmlFor="rollNumber">
+                Roll Number
               </label>
               <input
-                id="studentClass"
+                id="rollNumber"
                 type="text"
                 className="form-control-pulse"
-                placeholder="e.g. CS-101"
-                value={formData.studentClass}
+                placeholder="e.g. 24CS018"
+                value={formData.rollNumber}
                 onChange={(e) =>
-                  setFormData({ ...formData, studentClass: e.target.value })
+                  setFormData({ ...formData, rollNumber: e.target.value })
                 }
                 required
               />
             </div>
 
             <div>
-              <label className="form-label-pulse" htmlFor="section">
-                Section
+              <label className="form-label-pulse" htmlFor="department">
+                Department
               </label>
               <input
-                id="section"
+                id="department"
                 type="text"
                 className="form-control-pulse"
-                placeholder="e.g. A"
-                value={formData.section}
+                placeholder="e.g. Computer Science"
+                value={formData.department}
                 onChange={(e) =>
-                  setFormData({ ...formData, section: e.target.value })
+                  setFormData({ ...formData, department: e.target.value })
                 }
                 required
               />
             </div>
           </div>
 
-          <div style={{ marginBottom: "24px" }}>
-            <label className="form-label-pulse" htmlFor="email">
-              Email Address
-            </label>
-            <input
-              id="email"
-              type="email"
-              className="form-control-pulse"
-              placeholder="aarav.sharma@edupulse.edu"
-              value={formData.email}
-              onChange={(e) =>
-                setFormData({ ...formData, email: e.target.value })
-              }
-              required
-            />
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: "16px",
+              marginBottom: "24px",
+            }}
+          >
+            <div>
+              <label className="form-label-pulse" htmlFor="year">
+                Year
+              </label>
+              <input
+                id="year"
+                type="number"
+                min="1"
+                step="1"
+                className="form-control-pulse"
+                placeholder="e.g. 2"
+                value={formData.year}
+                onChange={(e) =>
+                  setFormData({ ...formData, year: e.target.value })
+                }
+                required
+              />
+            </div>
+            <div>
+              <label className="form-label-pulse" htmlFor="student-username">
+                Username
+              </label>
+              <input
+                id="student-username"
+                type="text"
+                className="form-control-pulse"
+                placeholder="Unique student username"
+                value={formData.username}
+                onChange={(e) => {
+                  setUsernameManuallyEdited(true);
+                  setFormData((current) => ({
+                    ...current,
+                    username: e.target.value,
+                  }));
+                }}
+                readOnly={!!editingStudent}
+                required
+              />
+              {editingStudent && (
+                <p className="auth-note" style={{ marginTop: "6px" }}>
+                  Username cannot be changed after creation.
+                </p>
+              )}
+              {!editingStudent && (
+                <p className="auth-note" style={{ margin: "6px 0 0" }}>
+                  Suggested from the name; change it if the username is already
+                  in use.
+                </p>
+              )}
+            </div>
           </div>
 
           <div
@@ -623,6 +708,7 @@ export default function AdminStudentsPage() {
               Cancel
             </button>
             <button type="submit" className="btn-pulse-primary">
+              {editingStudent ? null : <Plus size={16} />}
               {editingStudent ? "Save Changes" : "Enroll Student"}
             </button>
           </div>
@@ -680,16 +766,15 @@ export default function AdminStudentsPage() {
                     marginTop: "2px",
                   }}
                 >
-                  Student ID: #{detailsStudent.id} &bull; Class:{" "}
+                  Student ID: #{detailsStudent.id} &bull; Roll Number:{" "}
                   <strong style={{ color: "var(--teal-300)" }}>
-                    {detailsStudent.studentClass}
+                    {detailsStudent.rollNumber}
                   </strong>{" "}
-                  &bull; Section: {detailsStudent.section}
-                </div>
-                <div
-                  style={{ fontSize: "0.8125rem", color: "var(--text-muted)" }}
-                >
-                  Email: {detailsStudent.email}
+                  &bull; Username: {detailsStudent.username}
+                  <br />
+                  Department: {detailsStudent.department} &bull; Year:{" "}
+                  {detailsStudent.year} &bull; Account:{" "}
+                  {detailsStudent.isActivated ? "Activated" : "Not activated"}
                 </div>
               </div>
             </div>
@@ -886,7 +971,7 @@ export default function AdminStudentsPage() {
       >
         <p style={{ color: "var(--text-secondary)", marginBottom: "20px" }}>
           Are you sure you want to permanently delete this student record? This
-          operation requires Administrator authorization and cannot be reversed.
+          action cannot be reversed.
         </p>
         <div
           className="pulse-modal-footer"
@@ -902,6 +987,7 @@ export default function AdminStudentsPage() {
             className="btn-pulse-danger"
             onClick={() => handleDelete(deleteConfirmId)}
           >
+            <Trash2 size={16} />
             Delete Permanently
           </button>
         </div>

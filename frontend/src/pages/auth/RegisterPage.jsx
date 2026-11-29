@@ -131,7 +131,7 @@ export default function RegisterPage() {
         <form onSubmit={handleSubmit} noValidate>
           <div className="auth-field">
             <label className="form-label-pulse" htmlFor="reg-username">
-              Username
+              {role === "STUDENT" ? "Username provided by faculty" : "Username"}
             </label>
             <div className="auth-input-wrap">
               <User className="auth-input-icon" size={18} />
@@ -139,13 +139,23 @@ export default function RegisterPage() {
                 id="reg-username"
                 type="text"
                 className="form-control-pulse auth-input"
-                placeholder="Choose a username"
+                placeholder={
+                  role === "STUDENT"
+                    ? "Enter the username created by your faculty"
+                    : "Choose a username"
+                }
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
                 required
               />
             </div>
+            {role === "STUDENT" && (
+              <p className="auth-note" style={{ marginTop: "8px" }}>
+                Use the username your faculty gave you when adding your student
+                record.
+              </p>
+            )}
           </div>
           <div className="auth-field">
             <label className="form-label-pulse" htmlFor="reg-role">

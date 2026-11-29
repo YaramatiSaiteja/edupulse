@@ -15,7 +15,8 @@ export const apiClient = axios.create({
 apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("edupulse_token");
-    if (token) {
+    const isPublicAuthRequest = config.url?.startsWith("/auth/");
+    if (token && !isPublicAuthRequest) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
@@ -54,16 +55,27 @@ apiClient.interceptors.response.use(
         Array.isArray(error.response.data.errors)
       ) {
         customMessage = error.response.data.errors
-          .map((e) => e.defaultMessage || e)
+          .map((e) =>
+            typeof e === "string"
+              ? e
+              : e.defaultMessage || e.message || String(e),
+          )
           .join(", ");
       } else {
-        customMessage = error.response.data?.message || "Invalid request data.";
+        customMessage =
+          error.response.data?.message ||
+          error.response.data?.detail ||
+          (typeof error.response.data === "string"
+            ? error.response.data
+            : "Invalid request data.");
       }
     } else if (status === 404) {
       customMessage =
         error.response.data?.message || "Requested resource was not found.";
     } else if (error.response.data?.message) {
       customMessage = error.response.data.message;
+    } else if (error.response.data?.error) {
+      customMessage = error.response.data.error;
     } else if (
       typeof error.response.data === "string" &&
       error.response.data.length < 200
@@ -101,6 +113,14 @@ export const studentApi = {
     return apiClient.get("/students");
   },
 
+  async getMe() {
+    return apiClient.get("/students/me");
+  },
+
+  async updateMe(data) {
+    return apiClient.put("/students/me", data);
+  },
+
   async getById(id) {
     return apiClient.get(`/students/${id}`);
   },
@@ -120,6 +140,10 @@ export const studentApi = {
 
 // --- ATTENDANCE API ---
 export const attendanceApi = {
+  async getMe() {
+    return apiClient.get("/attendance/me");
+  },
+
   async getAll(studentId = null) {
     const query = studentId ? `?studentId=${studentId}` : "";
     return apiClient.get(`/attendance${query}`);
@@ -148,6 +172,10 @@ export const attendanceApi = {
 
 // --- RESULTS API ---
 export const resultApi = {
+  async getMe() {
+    return apiClient.get("/results/me");
+  },
+
   async getAll(studentId = null) {
     const query = studentId ? `?studentId=${studentId}` : "";
     return apiClient.get(`/results${query}`);

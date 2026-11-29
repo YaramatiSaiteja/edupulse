@@ -80,7 +80,9 @@ export default function LandingPage() {
   const destination =
     user?.role?.toUpperCase() === "ADMIN"
       ? "/admin/dashboard"
-      : "/faculty/dashboard";
+      : user?.role?.toUpperCase() === "STUDENT"
+        ? "/student/dashboard"
+        : "/faculty/dashboard";
   const workspaceLink = user ? destination : "/register";
   const closeMenu = () => setMenuOpen(false);
 

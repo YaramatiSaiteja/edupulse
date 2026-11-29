@@ -34,14 +34,18 @@ export default function LoginPage() {
     try {
       const user = await login(username.trim(), password);
       const role = (user.role || "").toUpperCase();
-      navigate(
-        from || (role === "ADMIN" ? "/admin/dashboard" : "/faculty/dashboard"),
-        { replace: true },
-      );
+      const targetDashboard =
+        role === "ADMIN"
+          ? "/admin/dashboard"
+          : role === "STUDENT"
+            ? "/student/dashboard"
+            : "/faculty/dashboard";
+      navigate(targetDashboard, { replace: true });
     } catch (err) {
       setError(
-        err.message ||
-          "Invalid username or password. Please verify your credentials.",
+        err.status === 401
+          ? "Invalid username or password."
+          : err.message || "Unable to sign in. Please try again.",
       );
     } finally {
       setIsSubmitting(false);

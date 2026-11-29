@@ -13,7 +13,13 @@ export default function RoleGuard({ allowedRoles, children }) {
   const normalizedAllowed = allowedRoles.map((r) => r.toUpperCase());
 
   if (!normalizedAllowed.includes(userRole)) {
-    return <Navigate to="/unauthorized" replace />;
+    const fallbackDashboard =
+      userRole === "ADMIN"
+        ? "/admin/dashboard"
+        : userRole === "STUDENT"
+          ? "/student/dashboard"
+          : "/faculty/dashboard";
+    return <Navigate to={fallbackDashboard} replace />;
   }
 
   return children;

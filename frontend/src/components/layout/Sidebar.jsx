@@ -15,7 +15,19 @@ export default function Sidebar({ isOpen, onClose }) {
   const { user } = useAuth();
   const role = (user?.role || "FACULTY").toUpperCase();
   const groups =
-    role === "ADMIN"
+    role === "STUDENT"
+      ? [
+          [
+            "WORKSPACE",
+            [
+              ["/student/dashboard", "Student Dashboard", LayoutDashboard],
+              ["/student/profile", "My Profile", User],
+              ["/student/attendance", "My Attendance", CalendarCheck],
+              ["/student/results", "My Results & Grades", Award],
+            ],
+          ],
+        ]
+      : role === "ADMIN"
       ? [
           [
             "Overview",

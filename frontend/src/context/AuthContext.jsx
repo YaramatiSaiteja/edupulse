@@ -48,12 +48,6 @@ export const AuthProvider = ({ children }) => {
         "success",
       );
       return userData;
-    } catch (err) {
-      showToast(
-        err.message || "Login failed. Please check credentials.",
-        "error",
-      );
-      throw err;
     } finally {
       setLoading(false);
     }

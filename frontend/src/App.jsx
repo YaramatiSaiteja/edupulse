@@ -22,6 +22,10 @@ import AdminAnalyticsPage from "./pages/admin/AdminAnalyticsPage";
 import FacultyDashboardPage from "./pages/faculty/FacultyDashboardPage";
 import FacultyAttendancePage from "./pages/faculty/FacultyAttendancePage";
 import FacultyResultsPage from "./pages/faculty/FacultyResultsPage";
+import StudentPortalPage from "./pages/student/StudentPortalPage";
+import StudentProfilePage from "./pages/student/StudentProfilePage";
+import StudentAttendancePage from "./pages/student/StudentAttendancePage";
+import StudentResultsPage from "./pages/student/StudentResultsPage";
 
 // Common Pages
 import ProfilePage from "./pages/common/ProfilePage";
@@ -34,7 +38,17 @@ function RoleDashboardRedirect() {
   if (!user) return <Navigate to="/login" replace />;
   const role = (user.role || "").toUpperCase();
   if (role === "ADMIN") return <Navigate to="/admin/dashboard" replace />;
+  if (role === "STUDENT") return <Navigate to="/student/dashboard" replace />;
   return <Navigate to="/faculty/dashboard" replace />;
+}
+
+// Redirect or render profile according to user's role
+function RoleProfileRedirect() {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  const role = (user.role || "").toUpperCase();
+  if (role === "STUDENT") return <Navigate to="/student/profile" replace />;
+  return <ProfilePage />;
 }
 
 export default function App() {
@@ -134,8 +148,42 @@ export default function App() {
               element={<Navigate to="/results" replace />}
             />
 
+            {/* Student Workspace - strictly for STUDENT */}
+            <Route
+              path="/student/dashboard"
+              element={
+                <RoleGuard allowedRoles={["STUDENT"]}>
+                  <StudentPortalPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/student/profile"
+              element={
+                <RoleGuard allowedRoles={["STUDENT"]}>
+                  <StudentProfilePage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/student/attendance"
+              element={
+                <RoleGuard allowedRoles={["STUDENT"]}>
+                  <StudentAttendancePage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/student/results"
+              element={
+                <RoleGuard allowedRoles={["STUDENT"]}>
+                  <StudentResultsPage />
+                </RoleGuard>
+              }
+            />
+
             {/* Common Authenticated Routes */}
-            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/profile" element={<RoleProfileRedirect />} />
             <Route path="/unauthorized" element={<UnauthorizedPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

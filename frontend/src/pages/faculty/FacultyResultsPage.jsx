@@ -16,8 +16,7 @@ import {
 } from "lucide-react";
 
 export default function FacultyResultsPage() {
-  const { user, showToast } = useAuth();
-  const isAdmin = (user?.role || "").toUpperCase() === "ADMIN";
+  const { showToast } = useAuth();
 
   const [results, setResults] = useState([]);
   const [students, setStudents] = useState([]);
@@ -286,7 +285,7 @@ export default function FacultyResultsPage() {
             style={{
               fontSize: "1.4rem",
               fontWeight: 800,
-              color: "#f8fafc",
+              color: "var(--text-primary)",
               marginTop: "2px",
             }}
           >
@@ -518,7 +517,7 @@ export default function FacultyResultsPage() {
                         style={{
                           fontSize: "1.1rem",
                           fontWeight: 700,
-                          color: "#f8fafc",
+                          color: "var(--text-primary)",
                           marginBottom: "6px",
                         }}
                       >
@@ -586,7 +585,12 @@ export default function FacultyResultsPage() {
                               : "S"}
                           </div>
                           <div>
-                            <div style={{ fontWeight: 600, color: "#f8fafc" }}>
+                            <div
+                              style={{
+                                fontWeight: 600,
+                                color: "var(--text-primary)",
+                              }}
+                            >
                               {student
                                 ? student.name
                                 : `Student #${res.studentId}`}
@@ -675,15 +679,13 @@ export default function FacultyResultsPage() {
                           >
                             <Edit2 size={15} />
                           </button>
-                          {isAdmin && (
-                            <button
-                              onClick={() => setDeleteConfirmId(res.id)}
-                              className="btn-pulse-danger btn-pulse-icon"
-                              title="Delete Result Entry (Admin only)"
-                            >
-                              <Trash2 size={15} />
-                            </button>
-                          )}
+                          <button
+                            onClick={() => setDeleteConfirmId(res.id)}
+                            className="btn-pulse-danger btn-pulse-icon"
+                            title="Delete Result Entry"
+                          >
+                            <Trash2 size={15} />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -827,6 +829,7 @@ export default function FacultyResultsPage() {
             className="btn-pulse-danger"
             onClick={() => handleDelete(deleteConfirmId)}
           >
+            <Trash2 size={16} />
             Delete Score
           </button>
         </div>

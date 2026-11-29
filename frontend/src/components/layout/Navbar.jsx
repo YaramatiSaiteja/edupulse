@@ -1,30 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { useAuth } from "../../context/AuthContext";
-import { LogOut, User, Menu, Activity } from "lucide-react";
+import { LogOut, User, Menu } from "lucide-react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
-import { systemApi } from "../../services/api";
 export default function Navbar({ onToggleSidebar }) {
   const { user, logout } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
-  const [online, setOnline] = useState(false);
-  useEffect(() => {
-    let mounted = true;
-    const check = async () => {
-      try {
-        const r = await systemApi.checkGateway();
-        if (mounted) setOnline(r.online);
-      } catch {
-        if (mounted) setOnline(false);
-      }
-    };
-    check();
-    const i = setInterval(check, 30000);
-    return () => {
-      mounted = false;
-      clearInterval(i);
-    };
-  }, []);
   const title = loc.pathname.includes("attendance")
     ? "Attendance"
     : loc.pathname.includes("results")
@@ -37,7 +18,9 @@ export default function Navbar({ onToggleSidebar }) {
             ? "Faculty workspace"
             : loc.pathname.includes("profile")
               ? "Profile"
-              : "Dashboard";
+              : loc.pathname.includes("student")
+                ? "Student dashboard"
+                : "Dashboard";
   return (
     <header className="app-topbar">
       <div className="topbar-leading">
@@ -57,16 +40,17 @@ export default function Navbar({ onToggleSidebar }) {
         <span className="topbar-title d-none d-md-inline">{title}</span>
       </div>
       <div className="topbar-actions">
-        <span className="gateway-status d-none d-md-flex">
-          <Activity size={15} className={online ? "is-online" : "is-offline"} />
-          {online ? "Services operational" : "Services offline"}
-        </span>
         <div className="user-summary d-none d-sm-block">
-          <strong>{user?.username || "Staff member"}</strong>
+          <strong>
+            {user?.username ||
+              ((user?.role || "").toUpperCase() === "STUDENT"
+                ? "Student"
+                : "Staff member")}
+          </strong>
           <span>{(user?.role || "FACULTY").toUpperCase()}</span>
         </div>
         <Link
-          to="/profile"
+          to={(user?.role || "").toUpperCase() === "STUDENT" ? "/student/profile" : "/profile"}
           className="btn-pulse-secondary icon-button"
           aria-label="Profile"
         >

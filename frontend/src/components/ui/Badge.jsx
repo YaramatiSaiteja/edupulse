@@ -20,6 +20,15 @@ export function RoleBadge({ role }) {
     );
   }
 
+  if (r === "STUDENT") {
+    return (
+      <span className="pulse-badge pulse-badge-student">
+        <GraduationCap size={12} />
+        Student
+      </span>
+    );
+  }
+
   return (
     <span className="pulse-badge pulse-badge-faculty">
       <GraduationCap size={12} />

@@ -10,8 +10,6 @@ import {
   Filter,
   Check,
   X,
-  Clock,
-  HelpCircle,
   Trash2,
   Users,
   AlertTriangle,
@@ -148,8 +146,6 @@ export default function FacultyAttendancePage() {
   const totalCount = currentSet.length;
   const presentCount = currentSet.filter((a) => a.status === "PRESENT").length;
   const absentCount = currentSet.filter((a) => a.status === "ABSENT").length;
-  const lateCount = currentSet.filter((a) => a.status === "LATE").length;
-  const excusedCount = currentSet.filter((a) => a.status === "EXCUSED").length;
   const rate =
     totalCount > 0 ? Math.round((presentCount / totalCount) * 100) : 0;
 
@@ -172,7 +168,7 @@ export default function FacultyAttendancePage() {
             style={{
               fontSize: "1.5rem",
               fontWeight: 800,
-              color: "#f8fafc",
+              color: "var(--text-primary)",
               margin: 0,
               display: "flex",
               alignItems: "center",
@@ -250,9 +246,8 @@ export default function FacultyAttendancePage() {
         className="pulse-card p-3"
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(0, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
           gap: "12px",
-          background: "var(--navy-850)",
         }}
       >
         <div style={{ padding: "8px 12px" }}>
@@ -270,7 +265,7 @@ export default function FacultyAttendancePage() {
             style={{
               fontSize: "1.4rem",
               fontWeight: 800,
-              color: "#f8fafc",
+              color: "var(--text-primary)",
               marginTop: "2px",
             }}
           >
@@ -334,61 +329,6 @@ export default function FacultyAttendancePage() {
           </div>
         </div>
 
-        <div
-          style={{
-            padding: "8px 12px",
-            borderLeft: "1px solid var(--border-subtle)",
-          }}
-        >
-          <span
-            style={{
-              fontSize: "0.75rem",
-              color: "#fbbf24",
-              textTransform: "uppercase",
-              fontWeight: 700,
-            }}
-          >
-            Late
-          </span>
-          <div
-            style={{
-              fontSize: "1.4rem",
-              fontWeight: 800,
-              color: "#fbbf24",
-              marginTop: "2px",
-            }}
-          >
-            {lateCount}
-          </div>
-        </div>
-
-        <div
-          style={{
-            padding: "8px 12px",
-            borderLeft: "1px solid var(--border-subtle)",
-          }}
-        >
-          <span
-            style={{
-              fontSize: "0.75rem",
-              color: "#60a5fa",
-              textTransform: "uppercase",
-              fontWeight: 700,
-            }}
-          >
-            Excused
-          </span>
-          <div
-            style={{
-              fontSize: "1.4rem",
-              fontWeight: 800,
-              color: "#60a5fa",
-              marginTop: "2px",
-            }}
-          >
-            {excusedCount}
-          </div>
-        </div>
       </div>
 
       {/* Filter Bar */}
@@ -497,8 +437,6 @@ export default function FacultyAttendancePage() {
               <option value="ALL">All Statuses</option>
               <option value="PRESENT">PRESENT</option>
               <option value="ABSENT">ABSENT</option>
-              <option value="LATE">LATE</option>
-              <option value="EXCUSED">EXCUSED</option>
             </select>
           </div>
         </div>
@@ -554,7 +492,7 @@ export default function FacultyAttendancePage() {
                         style={{
                           fontSize: "1.1rem",
                           fontWeight: 700,
-                          color: "#f8fafc",
+                          color: "var(--text-primary)",
                           marginBottom: "6px",
                         }}
                       >
@@ -622,7 +560,12 @@ export default function FacultyAttendancePage() {
                               : "S"}
                           </div>
                           <div>
-                            <div style={{ fontWeight: 600, color: "#f8fafc" }}>
+                            <div
+                              style={{
+                                fontWeight: 600,
+                                color: "var(--text-primary)",
+                              }}
+                            >
                               {student
                                 ? student.name
                                 : `Student #${record.studentId}`}
@@ -699,46 +642,6 @@ export default function FacultyAttendancePage() {
                             title="Mark Absent"
                           >
                             <X size={12} /> Absent
-                          </button>
-                          <button
-                            onClick={() =>
-                              handleQuickStatusChange(record, "LATE")
-                            }
-                            className="btn-pulse-secondary btn-pulse-sm"
-                            style={{
-                              padding: "3px 8px",
-                              color:
-                                record.status === "LATE"
-                                  ? "#fbbf24"
-                                  : "var(--text-muted)",
-                              border:
-                                record.status === "LATE"
-                                  ? "1px solid #fbbf24"
-                                  : "1px solid var(--border-subtle)",
-                            }}
-                            title="Mark Late"
-                          >
-                            <Clock size={12} /> Late
-                          </button>
-                          <button
-                            onClick={() =>
-                              handleQuickStatusChange(record, "EXCUSED")
-                            }
-                            className="btn-pulse-secondary btn-pulse-sm"
-                            style={{
-                              padding: "3px 8px",
-                              color:
-                                record.status === "EXCUSED"
-                                  ? "#60a5fa"
-                                  : "var(--text-muted)",
-                              border:
-                                record.status === "EXCUSED"
-                                  ? "1px solid #60a5fa"
-                                  : "1px solid var(--border-subtle)",
-                            }}
-                            title="Mark Excused"
-                          >
-                            <HelpCircle size={12} /> Excused
                           </button>
                         </div>
                       </td>
@@ -825,8 +728,6 @@ export default function FacultyAttendancePage() {
             >
               <option value="PRESENT">PRESENT</option>
               <option value="ABSENT">ABSENT</option>
-              <option value="LATE">LATE</option>
-              <option value="EXCUSED">EXCUSED</option>
             </select>
           </div>
 
@@ -872,6 +773,7 @@ export default function FacultyAttendancePage() {
             className="btn-pulse-danger"
             onClick={() => handleDelete(deleteConfirmId)}
           >
+            <Trash2 size={16} />
             Delete Record
           </button>
         </div>

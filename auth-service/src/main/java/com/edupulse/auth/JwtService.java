@@ -20,12 +20,14 @@ public class JwtService {
 
     public String createToken(User user) {
         Date now = new Date();
-        return Jwts.builder()
+        var token = Jwts.builder()
                 .subject(user.getUsername())
                 .claim("roles", java.util.List.of(user.getRole()))
                 .issuedAt(now)
-                .expiration(new Date(now.getTime() + expiration))
-                .signWith(key)
-                .compact();
+                .expiration(new Date(now.getTime() + expiration));
+        if (User.Role.STUDENT.name().equals(user.getRole()) && user.getStudentId() != null) {
+            token.claim("studentId", user.getStudentId());
+        }
+        return token.signWith(key).compact();
     }
 }

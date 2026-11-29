@@ -117,7 +117,7 @@ export default function AdminDashboardPage() {
     <div style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
       {/* Welcome Banner */}
       <div
-        className="pulse-card p-4"
+        className="pulse-card p-4 dashboard-welcome"
         style={{
           background:
             "linear-gradient(135deg, rgba(14, 25, 53, 0.95) 0%, rgba(20, 184, 166, 0.15) 100%)",
@@ -131,9 +131,9 @@ export default function AdminDashboardPage() {
       >
         <div>
           <span
+            className="dashboard-welcome-kicker"
             style={{
               fontSize: "0.8125rem",
-              color: "var(--teal-300)",
               fontWeight: 700,
               textTransform: "uppercase",
               letterSpacing: "0.06em",
@@ -142,10 +142,10 @@ export default function AdminDashboardPage() {
             System Administration
           </span>
           <h2
+            className="dashboard-welcome-title"
             style={{
               fontSize: "1.75rem",
               fontWeight: 800,
-              color: "#f8fafc",
               marginTop: "4px",
               margin: 0,
             }}
@@ -153,8 +153,8 @@ export default function AdminDashboardPage() {
             Welcome back, {user?.username || "Administrator"}
           </h2>
           <p
+            className="dashboard-welcome-description"
             style={{
-              color: "var(--text-secondary)",
               fontSize: "0.875rem",
               marginTop: "6px",
               marginBottom: 0,
@@ -459,7 +459,7 @@ export default function AdminDashboardPage() {
                         <span
                           style={{
                             fontWeight: 700,
-                            color: "#f8fafc",
+                            color: "var(--text-primary)",
                             display: "flex",
                             alignItems: "center",
                             gap: "6px",
@@ -618,7 +618,12 @@ export default function AdminDashboardPage() {
                         >
                           {(s.name || "S").charAt(0).toUpperCase()}
                         </div>
-                        <span style={{ fontWeight: 600, color: "#f8fafc" }}>
+                        <span
+                          style={{
+                            fontWeight: 600,
+                            color: "var(--text-primary)",
+                          }}
+                        >
                           {s.name}
                         </span>
                       </div>

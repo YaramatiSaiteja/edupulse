@@ -8,7 +8,9 @@ export default function NotFoundPage() {
   const homePath = user
     ? (user.role || "").toUpperCase() === "ADMIN"
       ? "/admin/dashboard"
-      : "/faculty/dashboard"
+      : (user.role || "").toUpperCase() === "STUDENT"
+        ? "/student/dashboard"
+        : "/faculty/dashboard"
     : "/";
 
   return (

@@ -5,5 +5,6 @@ C:\Edupulse\attendance-service\src\main\java\com\edupulse\attendance\AttendanceR
 C:\Edupulse\attendance-service\src\main\java\com\edupulse\attendance\AttendanceService.java
 C:\Edupulse\attendance-service\src\main\java\com\edupulse\attendance\AttendanceServiceApplication.java
 C:\Edupulse\attendance-service\src\main\java\com\edupulse\attendance\AttendanceServiceImpl.java
+C:\Edupulse\attendance-service\src\main\java\com\edupulse\attendance\LoadBalancedRestClientConfiguration.java
 C:\Edupulse\attendance-service\src\main\java\com\edupulse\attendance\SecurityConfig.java
 C:\Edupulse\attendance-service\src\main\java\com\edupulse\attendance\StudentClient.java

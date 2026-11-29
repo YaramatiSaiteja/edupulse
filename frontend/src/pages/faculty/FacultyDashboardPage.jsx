@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { studentApi, attendanceApi, resultApi } from "../../services/api";
 import StatCard from "../../components/ui/StatCard";
+import Modal from "../../components/ui/Modal";
 import { GradeBadge, AttendanceBadge } from "../../components/ui/Badge";
 import {
   CalendarCheck,
@@ -12,20 +13,33 @@ import {
   AlertTriangle,
   RotateCcw,
   UserCheck,
+  Trash2,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
+const toLocalDateKey = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const formatCalendarDate = (date) =>
+  date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
 export default function FacultyDashboardPage() {
-  const { user } = useAuth();
+  const { user, showToast } = useAuth();
   const [students, setStudents] = useState([]);
   const [attendance, setAttendance] = useState([]);
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState(null);
+  const [dashboardDate] = useState(() => new Date());
 
   // Student Quick Lookup State
   const [lookupQuery, setLookupQuery] = useState("");
   const [selectedStudent, setSelectedStudent] = useState(null);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -53,8 +67,79 @@ export default function FacultyDashboardPage() {
     loadData();
   }, []);
 
-  const todayStr = new Date().toISOString().split("T")[0];
+  const handleDeleteStudent = async () => {
+    if (!selectedStudent) return;
+    try {
+      await studentApi.delete(selectedStudent.id);
+      showToast("Student record deleted successfully", "success");
+      setDeleteConfirmOpen(false);
+      setSelectedStudent(null);
+      setLookupQuery("");
+      await loadData();
+    } catch (err) {
+      showToast(err.message || "Failed to delete student.", "error");
+    }
+  };
+
+  const todayStr = toLocalDateKey(dashboardDate);
   const todayAttendance = attendance.filter((a) => a.date === todayStr);
+  const todayPresentCount = todayAttendance.filter(
+    (a) => String(a.status || "").toUpperCase() === "PRESENT",
+  ).length;
+  const todayAbsentCount = todayAttendance.filter(
+    (a) => String(a.status || "").toUpperCase() === "ABSENT",
+  ).length;
+  const todayAttendanceRate =
+    todayAttendance.length > 0
+      ? Math.round((todayPresentCount / todayAttendance.length) * 100)
+      : null;
+
+  const attendanceTrend = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(dashboardDate);
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() - (6 - index));
+    const dateKey = toLocalDateKey(date);
+    const records = attendance.filter((a) => a.date === dateKey);
+    const present = records.filter(
+      (a) => String(a.status || "").toUpperCase() === "PRESENT",
+    ).length;
+    const absent = records.filter(
+      (a) => String(a.status || "").toUpperCase() === "ABSENT",
+    ).length;
+    return {
+      dateKey,
+      label: formatCalendarDate(date),
+      present,
+      absent,
+      unknown: records.length - present - absent,
+    };
+  });
+  const trendMax = Math.max(
+    1,
+    ...attendanceTrend.map(
+      (day) => day.present + day.absent + day.unknown,
+    ),
+  );
+  const hasAttendanceInTrend = attendanceTrend.some(
+    (day) => day.present + day.absent + day.unknown > 0,
+  );
+
+  const gradeLabels = ["A+", "A", "B", "C", "D", "F"];
+  const gradeCounts = gradeLabels.reduce((counts, label) => {
+    counts[label] = results.filter(
+      (result) => String(result.grade || "").trim().toUpperCase() === label,
+    ).length;
+    return counts;
+  }, {});
+  gradeCounts.Unknown = results.filter((result) => {
+    const grade = String(result.grade || "").trim().toUpperCase();
+    return grade === "" || !gradeLabels.includes(grade);
+  }).length;
+  const gradeDistribution = [...gradeLabels, "Unknown"].map((label) => ({
+    label,
+    count: gradeCounts[label],
+  }));
+  const gradeMax = Math.max(1, ...gradeDistribution.map((item) => item.count));
 
   // Lookup results
   const matchingStudents = students.filter(
@@ -77,14 +162,14 @@ export default function FacultyDashboardPage() {
     : [];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
+    <div
+      className="faculty-dashboard-page"
+      style={{ display: "flex", flexDirection: "column", gap: "28px" }}
+    >
       {/* Welcome Banner */}
       <div
-        className="pulse-card p-4"
+        className="pulse-card p-4 dashboard-welcome"
         style={{
-          background:
-            "linear-gradient(135deg, rgba(14, 25, 53, 0.95) 0%, rgba(20, 184, 166, 0.15) 100%)",
-          border: "1px solid var(--border-medium)",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
@@ -94,9 +179,9 @@ export default function FacultyDashboardPage() {
       >
         <div>
           <span
+            className="dashboard-welcome-kicker"
             style={{
               fontSize: "0.8125rem",
-              color: "var(--teal-300)",
               fontWeight: 700,
               textTransform: "uppercase",
               letterSpacing: "0.06em",
@@ -105,10 +190,10 @@ export default function FacultyDashboardPage() {
             Faculty Workspace & Academic Operations
           </span>
           <h2
+            className="dashboard-welcome-title"
             style={{
               fontSize: "1.75rem",
               fontWeight: 800,
-              color: "#f8fafc",
               marginTop: "4px",
               margin: 0,
             }}
@@ -116,8 +201,8 @@ export default function FacultyDashboardPage() {
             Instructor Workspace: {user?.username || "Faculty Instructor"}
           </h2>
           <p
+            className="dashboard-welcome-description"
             style={{
-              color: "var(--text-secondary)",
               fontSize: "0.875rem",
               marginTop: "6px",
               marginBottom: 0,
@@ -159,7 +244,7 @@ export default function FacultyDashboardPage() {
               style={{ flexShrink: 0, marginTop: "2px" }}
             />
             <div>
-              <strong style={{ fontSize: "0.9rem", color: "#ffffff" }}>
+              <strong style={{ fontSize: "0.9rem", color: "inherit" }}>
                 Backend Service Notice:
               </strong>
               <div style={{ fontSize: "0.85rem", marginTop: "2px" }}>
@@ -168,7 +253,7 @@ export default function FacultyDashboardPage() {
               <div
                 style={{
                   fontSize: "0.75rem",
-                  color: "rgba(255, 255, 255, 0.7)",
+                  color: "var(--text-secondary)",
                   marginTop: "4px",
                 }}
               >
@@ -189,34 +274,161 @@ export default function FacultyDashboardPage() {
 
       {/* KPIs */}
       <div
+        className="faculty-summary-grid"
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(0, 1fr))",
-          gap: "20px",
+          gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+          gap: "16px",
           minWidth: 0,
         }}
       >
         <StatCard
-          title="Assigned Students"
+          title="Students"
           value={loading ? "..." : students.length}
-          subtitle="Enrolled in active courses"
+          subtitle="Currently in student records"
           icon={<Users size={22} />}
           color="teal"
         />
         <StatCard
-          title="Attendance Logged Today"
-          value={loading ? "..." : todayAttendance.length}
-          subtitle={`Records on ${todayStr}`}
+          title="Present Today"
+          value={loading ? "..." : todayPresentCount}
+          subtitle={
+            loading
+              ? "Loading records"
+              : `${todayAbsentCount} absent · ${todayAttendance.length} total`
+          }
           icon={<CalendarCheck size={22} />}
           color="emerald"
         />
         <StatCard
-          title="Graded Exam Scores"
+          title="Today's Attendance"
+          value={loading ? "..." : todayAttendanceRate === null ? "—" : `${todayAttendanceRate}%`}
+          subtitle={todayAttendance.length ? "Present of records logged" : "No records for today"}
+          icon={<UserCheck size={22} />}
+          color="cyan"
+        />
+        <StatCard
+          title="Exam Results"
           value={loading ? "..." : results.length}
-          subtitle="Assessment grades submitted"
+          subtitle="Assessment records submitted"
           icon={<Award size={22} />}
           color="blue"
         />
+      </div>
+
+      {/* Overview charts */}
+      <div className="faculty-overview-grid">
+        <section className="pulse-card faculty-chart-card" aria-labelledby="attendance-trend-title">
+          <div className="faculty-chart-header">
+            <div>
+              <h3 id="attendance-trend-title">Attendance trend</h3>
+              <p>Most recent seven calendar days</p>
+            </div>
+            <div className="faculty-chart-legend" aria-label="Chart legend">
+              <span><i className="legend-present" />Present</span>
+              <span><i className="legend-absent" />Absent</span>
+              <span><i className="legend-unknown" />Unknown</span>
+            </div>
+          </div>
+          {loading ? (
+            <div className="faculty-chart-empty">Loading attendance records…</div>
+          ) : attendance.length === 0 ? (
+            <div className="faculty-chart-empty">No attendance records have been logged.</div>
+          ) : !hasAttendanceInTrend ? (
+            <div className="faculty-chart-empty">
+              No attendance records in the last seven calendar days.
+            </div>
+          ) : (
+            <div
+              className="faculty-trend-chart"
+              role="img"
+              aria-label={`Seven-day attendance: ${attendanceTrend
+                .map((day) => `${day.label}: ${day.present} present, ${day.absent} absent${day.unknown ? `, ${day.unknown} unknown` : ""}`)
+                .join("; ")}`}
+            >
+              {attendanceTrend.map((day) => {
+                const presentHeight =
+                  day.present > 0 ? (day.present / trendMax) * 100 : 0;
+                const absentHeight =
+                  day.absent > 0 ? (day.absent / trendMax) * 100 : 0;
+                const unknownHeight =
+                  day.unknown > 0 ? (day.unknown / trendMax) * 100 : 0;
+                const total = day.present + day.absent + day.unknown;
+                return (
+                  <div className="faculty-trend-day" key={day.dateKey}>
+                    <div className="faculty-trend-values">
+                      <span>{total > 0 ? total : "—"}</span>
+                    </div>
+                    <div className="faculty-trend-bar" aria-hidden="true">
+                      {day.present > 0 && (
+                        <span
+                          className="faculty-trend-present"
+                          style={{ height: `${presentHeight}%` }}
+                          title={`${day.present} present`}
+                        />
+                      )}
+                      {day.absent > 0 && (
+                        <span
+                          className="faculty-trend-absent"
+                          style={{ height: `${absentHeight}%` }}
+                          title={`${day.absent} absent`}
+                        />
+                      )}
+                      {day.unknown > 0 && (
+                        <span
+                          className="faculty-trend-unknown"
+                          style={{ height: `${unknownHeight}%` }}
+                          title={`${day.unknown} unknown status`}
+                        />
+                      )}
+                    </div>
+                    <div className="faculty-trend-label">{day.label}</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="pulse-card faculty-chart-card" aria-labelledby="grade-distribution-title">
+          <div className="faculty-chart-header">
+            <div>
+              <h3 id="grade-distribution-title">Grade distribution</h3>
+              <p>Based on current result records</p>
+            </div>
+          </div>
+          {loading ? (
+            <div className="faculty-chart-empty">Loading assessment records…</div>
+          ) : results.length === 0 ? (
+            <div className="faculty-chart-empty">No assessment results have been submitted.</div>
+          ) : (
+            <div
+              className="faculty-grade-chart"
+              role="img"
+              aria-label={`Grade distribution: ${gradeDistribution
+                .map((item) => `${item.label}: ${item.count}`)
+                .join(", ")}`}
+            >
+              {gradeDistribution.map((item) => (
+                <div className="faculty-grade-row" key={item.label}>
+                  <span className="faculty-grade-label">{item.label}</span>
+                  <div className="faculty-grade-track" aria-hidden="true">
+                    <span
+                      className={item.label === "Unknown" ? "faculty-grade-bar unknown" : "faculty-grade-bar"}
+                      style={{ width: `${item.count > 0 ? (item.count / gradeMax) * 100 : 0}%` }}
+                    />
+                  </div>
+                  <strong>{item.count}</strong>
+                </div>
+              ))}
+              {gradeCounts.Unknown > 0 && (
+                <p className="faculty-grade-note">
+                  Unknown includes missing or unrecognized grade values.
+                </p>
+              )}
+            </div>
+          )}
+        </section>
       </div>
 
       {/* Authorized Student Lookup Module */}
@@ -227,7 +439,7 @@ export default function FacultyDashboardPage() {
               style={{
                 fontSize: "1.15rem",
                 fontWeight: 700,
-                color: "#f8fafc",
+                color: "var(--text-primary)",
                 margin: 0,
                 display: "flex",
                 alignItems: "center",
@@ -320,13 +532,14 @@ export default function FacultyDashboardPage() {
           {selectedStudent ? (
             <div
               style={{
-                background: "var(--navy-800)",
+                background: "var(--bg-surface-elevated)",
                 border: "1px solid var(--border-medium)",
                 borderRadius: "var(--radius-lg)",
                 padding: "20px",
               }}
             >
               <div
+                className="faculty-selected-student-header"
                 style={{
                   display: "flex",
                   justifyContent: "space-between",
@@ -337,12 +550,14 @@ export default function FacultyDashboardPage() {
                 }}
               >
                 <div
+                  className="faculty-selected-student-identity"
                   style={{ display: "flex", alignItems: "center", gap: "14px" }}
                 >
                   <div
                     style={{
                       width: "48px",
                       height: "48px",
+                      flex: "0 0 48px",
                       borderRadius: "12px",
                       background: "var(--teal-light)",
                       color: "var(--teal-300)",
@@ -355,12 +570,12 @@ export default function FacultyDashboardPage() {
                   >
                     {selectedStudent.name.charAt(0)}
                   </div>
-                  <div>
+                  <div className="faculty-selected-student-copy">
                     <h4
                       style={{
                         fontSize: "1.25rem",
                         fontWeight: 800,
-                        color: "#f8fafc",
+                        color: "var(--text-primary)",
                         margin: 0,
                       }}
                     >
@@ -383,12 +598,21 @@ export default function FacultyDashboardPage() {
                   </div>
                 </div>
 
-                <button
-                  onClick={() => setSelectedStudent(null)}
-                  className="btn-pulse-secondary btn-pulse-sm"
-                >
-                  Clear Selection
-                </button>
+                <div className="faculty-selected-student-actions" style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  <button
+                    onClick={() => setSelectedStudent(null)}
+                    className="btn-pulse-secondary btn-pulse-sm faculty-selected-student-action"
+                  >
+                    Clear Selection
+                  </button>
+                  <button
+                    onClick={() => setDeleteConfirmOpen(true)}
+                    className="btn-pulse-danger btn-pulse-sm faculty-selected-student-action"
+                    title="Delete this student"
+                  >
+                    <Trash2 size={14} /> Delete Student
+                  </button>
+                </div>
               </div>
 
               {/* Attendance and Results breakdown */}
@@ -404,7 +628,8 @@ export default function FacultyDashboardPage() {
                 {/* Attendance Summary */}
                 <div
                   style={{
-                    background: "var(--navy-900)",
+                    background: "#ffffff",
+                    border: "1px solid var(--border-subtle)",
                     padding: "16px",
                     borderRadius: "var(--radius-md)",
                   }}
@@ -413,7 +638,7 @@ export default function FacultyDashboardPage() {
                     style={{
                       fontSize: "0.9rem",
                       fontWeight: 700,
-                      color: "#f8fafc",
+                      color: "var(--text-primary)",
                       marginBottom: "12px",
                       display: "flex",
                       alignItems: "center",
@@ -469,7 +694,8 @@ export default function FacultyDashboardPage() {
                 {/* Results Summary */}
                 <div
                   style={{
-                    background: "var(--navy-900)",
+                    background: "#ffffff",
+                    border: "1px solid var(--border-subtle)",
                     padding: "16px",
                     borderRadius: "var(--radius-md)",
                   }}
@@ -478,7 +704,7 @@ export default function FacultyDashboardPage() {
                     style={{
                       fontSize: "0.9rem",
                       fontWeight: 700,
-                      color: "#f8fafc",
+                      color: "var(--text-primary)",
                       marginBottom: "12px",
                       display: "flex",
                       alignItems: "center",
@@ -595,7 +821,7 @@ export default function FacultyDashboardPage() {
                   style={{
                     fontSize: "1.15rem",
                     fontWeight: 700,
-                    color: "#f8fafc",
+                    color: "var(--text-primary)",
                     margin: 0,
                   }}
                 >
@@ -608,7 +834,7 @@ export default function FacultyDashboardPage() {
                     margin: "2px 0 0 0",
                   }}
                 >
-                  Mark Present, Absent, Late, or Excused for your classes
+                  Mark students present or absent for your classes
                 </p>
               </div>
             </div>
@@ -709,6 +935,32 @@ export default function FacultyDashboardPage() {
           </div>
         </div>
       </div>
+
+      <Modal
+        isOpen={deleteConfirmOpen && !!selectedStudent}
+        onClose={() => setDeleteConfirmOpen(false)}
+        title="Delete Student Record"
+      >
+        <p style={{ color: "var(--text-secondary)", marginBottom: "20px" }}>
+          Permanently delete {selectedStudent?.name}'s student record? This
+          action cannot be undone.
+        </p>
+        <div
+          className="pulse-modal-footer"
+          style={{ margin: "0 -24px -24px -24px" }}
+        >
+          <button
+            className="btn-pulse-secondary"
+            onClick={() => setDeleteConfirmOpen(false)}
+          >
+            Cancel
+          </button>
+          <button className="btn-pulse-danger" onClick={handleDeleteStudent}>
+            <Trash2 size={16} />
+            Delete Permanently
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

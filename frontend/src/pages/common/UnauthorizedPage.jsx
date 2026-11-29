@@ -8,7 +8,12 @@ export default function UnauthorizedPage() {
   const navigate = useNavigate();
 
   const role = (user?.role || "GUEST").toUpperCase();
-  const homePath = role === "ADMIN" ? "/admin/dashboard" : "/faculty/dashboard";
+  const homePath =
+    role === "ADMIN"
+      ? "/admin/dashboard"
+      : role === "STUDENT"
+        ? "/student/dashboard"
+        : "/faculty/dashboard";
 
   return (
     <div
